@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: claude-ping-scripts
+  namespace: claude-ping
+data:
+  ping.sh: |
+    #!/usr/bin/env sh
+    set -eu
+
+    CLAUDE_PING_MESSAGE="${CLAUDE_PING_MESSAGE:-oi}"
+    CLAUDE_WORK_DIR="${CLAUDE_WORK_DIR:-/workspace}"
+    CLAUDE_BIN="${CLAUDE_BIN:-claude}"
+    CLAUDE_EXTRA_FLAGS="${CLAUDE_EXTRA_FLAGS:-}"
+
+    if [ -n "${CLAUDE_SETUP_TOKEN:-}" ]; then
+      mkdir -p "${HOME}/.claude"
+      printf '{"claudeAiOauthToken":"%s"}' "${CLAUDE_SETUP_TOKEN}" > "${HOME}/.claude/.credentials.json"
+      echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Credentials written from CLAUDE_SETUP_TOKEN."
+    else
+      echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] WARNING: CLAUDE_SETUP_TOKEN not set — relying on existing credentials."
+    fi
+
+    echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Pinging claude with message: '${CLAUDE_PING_MESSAGE}'"
+
+    cd "${CLAUDE_WORK_DIR}"
+
+    "${CLAUDE_BIN}" ${CLAUDE_EXTRA_FLAGS} "${CLAUDE_PING_MESSAGE}"
+
+    echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Done."

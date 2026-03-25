@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: claude-ping-config
+  namespace: ${K8S_NAMESPACE}
+data:
+  CLAUDE_PING_MESSAGE: "oi"
+  CLAUDE_WORK_DIR: "/workspace"
+  CLAUDE_BIN: "claude"
+  CLAUDE_EXTRA_FLAGS: ""
