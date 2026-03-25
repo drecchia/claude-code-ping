@@ -6,9 +6,9 @@ metadata:
   labels:
     app: claude-ping
 spec:
-  # Default: weekdays at 09:00 UTC. Patch to change schedule.
-  schedule: "0 9 * * 1-5"
-  timeZone: "UTC"
+  # Default: every day at 04:00 UTC-3 (= 07:00 UTC)
+  schedule: "0 7 * * *"
+  timeZone: "America/Sao_Paulo"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
