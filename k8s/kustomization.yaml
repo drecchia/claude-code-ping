@@ -7,4 +7,5 @@ resources:
   - configmap.yaml
   - scripts-configmap.yaml
   - secret.yaml
+  - codex-auth-pvc.yaml
   - cronjob.yaml

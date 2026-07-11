@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this project does
 
-Runs `claude '<message>'` on a Kubernetes CronJob to initialize the Claude Code working time window on a schedule. Auth is headless via `claude setup-token` (OAuth, not API key).
+Runs Claude and Codex pings in one Kubernetes CronJob to initialize their working time windows. Claude uses `claude setup-token`; Codex uses a one-time ChatGPT device login stored on a PVC.
 
 ## Build & deploy
 
@@ -33,16 +33,16 @@ kubectl logs -n claude-ping -l app=claude-ping --tail=50
 ## Architecture
 
 The script (`scripts/ping.sh`) is the single entrypoint. It:
-1. Writes `CLAUDE_SETUP_TOKEN` to `~/.claude/.credentials.json` so the claude CLI can authenticate headlessly
-2. Calls `claude $CLAUDE_EXTRA_FLAGS "$CLAUDE_PING_MESSAGE"` from `$CLAUDE_WORK_DIR`
+1. Calls `claude $CLAUDE_EXTRA_FLAGS "$CLAUDE_PING_MESSAGE"` from `$CLAUDE_WORK_DIR`
+2. Independently performs `codex login --device-auth` only when no Codex login is stored, then calls `codex exec`. Both processes are awaited before the Job result is reported.
 
 The same script is embedded verbatim in `k8s/scripts-configmap.yaml` (mounted as a volume into the pod). **Keep both in sync when editing.**
 
-K8s resources are managed via kustomize (`k8s/kustomization.yaml`). Non-sensitive env vars go in `k8s/configmap.yaml`; the token goes in `k8s/secret.yaml` / the Secret created imperatively above.
+K8s resources are managed via kustomize (`k8s/kustomization.yaml`). Non-sensitive env vars go in `k8s/configmap.yaml`; the Claude token goes in `k8s/secret.yaml`; `k8s/codex-auth-pvc.yaml` persists the Codex login.
 
 ## Key design decisions
 
-- **No PVC**: `setup-token` produces a static long-lived token — no refresh writes to disk during the ping, so a Secret is sufficient.
+- **PVC only for Codex**: Claude's static setup token stays in a Secret. Codex's device-login credentials must survive the first Job, so they are mounted at `/root/.codex` from a 64Mi PVC.
 - **No API key**: Claude Code uses OAuth tied to a claude.ai Pro/Max subscription. `ANTHROPIC_API_KEY` is irrelevant here.
 - **Auth token**: injected via `CLAUDE_CODE_OAUTH_TOKEN` env var (read natively by the claude CLI). No credentials file is written at runtime.
 - **Non-interactive**: `--print` flag is the default in `CLAUDE_EXTRA_FLAGS` to prevent the CLI from entering interactive mode.

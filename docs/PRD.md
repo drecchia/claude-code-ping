@@ -1,17 +1,17 @@
-# PRD — Claude Code Ping (Working Time Window Initializer)
+# PRD — Claude Code and Codex Ping (Working Time Window Initializer)
 
 ## Problem
 
-Claude Code tracks accounting/session time only when actively used. There is no automated mechanism to "open" the working time window at the start of a shift. A scheduled ping is needed to initialize the session headlessly.
+Claude Code and Codex track usage only when actively used. A scheduled ping opens both working windows at the start of a shift.
 
 ## Solution
 
-A Kubernetes CronJob that runs `claude '<message>'` on a defined schedule. Authentication uses a long-lived token from `claude setup-token` (valid ~1 year), stored in a K8s Secret and injected into `~/.claude/.credentials.json` at runtime. No PVC or interactive login needed.
+A Kubernetes CronJob that runs `claude '<message>'` and `codex exec '<message>'` on a defined schedule. Claude uses a long-lived token from `claude setup-token`; Codex uses a one-time ChatGPT device login persisted on a PVC.
 
 ## Goals
 
-- Fire a claude ping at a configurable schedule (e.g., 09:00 on weekdays)
-- Run fully headless inside Kubernetes — no human intervention
+- Fire Claude and Codex pings at a configurable schedule (e.g., 09:00 on weekdays)
+- Let each ping run independently so an authentication failure in one does not block the other
 - All config externalized via environment variables
 - Log timestamp of each ping for auditability
 
@@ -25,17 +25,17 @@ A Kubernetes CronJob that runs `claude '<message>'` on a defined schedule. Authe
 
 ## Authentication Design
 
-Claude Code uses **OAuth**, not an API key. It is tied to your claude.ai Pro/Max subscription.
+Claude Code uses OAuth through `CLAUDE_CODE_OAUTH_TOKEN`. Codex uses the ChatGPT subscription login flow, never `OPENAI_API_KEY`.
 
 ```
-claude setup-token
-  └─ produces a long-lived token (~1 year)
-       └─ stored in K8s Secret (CLAUDE_SETUP_TOKEN)
-            └─ ping.sh writes it to ~/.claude/.credentials.json at pod startup
-                 └─ claude CLI authenticates normally
+Claude setup-token
+  └─ Secret → CLAUDE_CODE_OAUTH_TOKEN → claude CLI
+
+codex login --device-auth (once)
+  └─ URL in Job logs → ChatGPT login → PVC at /root/.codex → codex exec
 ```
 
-> **Why not a PVC?** `setup-token` produces a static long-lived token — no refresh writes needed during the ping. A Secret is sufficient and simpler.
+> **Why a PVC?** Claude does not need one, but Codex's device-login credentials must survive the first Job.
 
 > **Why not a ConfigMap?** The token is a credential. Use a Secret so it is base64-stored and access-controlled by RBAC.
 
@@ -45,11 +45,13 @@ claude setup-token
 
 | Variable              | Source    | Default          | Description                                           |
 |-----------------------|-----------|------------------|-------------------------------------------------------|
-| `CLAUDE_SETUP_TOKEN`  | Secret    | —                | Long-lived token from `claude setup-token` (required) |
+| `CLAUDE_CODE_OAUTH_TOKEN` | Secret | — | Long-lived token from `claude setup-token` (required) |
 | `CLAUDE_PING_MESSAGE` | ConfigMap | `oi`             | Message sent to claude to open the session            |
 | `CLAUDE_WORK_DIR`     | ConfigMap | `/workspace`     | Working directory when running claude                 |
 | `CLAUDE_BIN`          | ConfigMap | `claude`         | Path to claude binary inside the container            |
 | `CLAUDE_EXTRA_FLAGS`  | ConfigMap | _(empty)_        | Extra CLI flags forwarded to claude                   |
+| `CODEX_PING_MESSAGE` | ConfigMap | `oi`             | Message sent to codex                                 |
+| `CODEX_BIN`          | ConfigMap | `codex`          | Path to codex binary                                  |
 
 CronJob schedule and timezone are set directly in `k8s/cronjob.yaml`.
 
@@ -59,7 +61,7 @@ CronJob schedule and timezone are set directly in `k8s/cronjob.yaml`.
 
 ```
 .
-├── Dockerfile                       # builds image with claude CLI
+├── Dockerfile                       # builds image with Claude and Codex CLIs
 ├── docs/
 │   └── PRD.md                       # this file
 ├── k8s/
@@ -67,6 +69,7 @@ CronJob schedule and timezone are set directly in `k8s/cronjob.yaml`.
 │   ├── configmap.yaml               # non-sensitive env vars
 │   ├── scripts-configmap.yaml       # ping.sh mounted into pod at /scripts
 │   ├── secret.yaml                  # CLAUDE_SETUP_TOKEN template
+│   ├── codex-auth-pvc.yaml          # persists Codex login credentials
 │   └── cronjob.yaml                 # CronJob definition
 └── scripts/
     └── ping.sh                      # standalone script (local dev / CI)
@@ -76,7 +79,7 @@ CronJob schedule and timezone are set directly in `k8s/cronjob.yaml`.
 
 ## Deployment
 
-### 1. Generate the setup token (once, on any logged-in machine)
+### 1. Generate the Claude setup token (once, on any logged-in machine)
 
 ```sh
 claude setup-token
@@ -95,7 +98,7 @@ kubectl apply -k k8s/
 ```sh
 kubectl create secret generic claude-ping-secret \
   --namespace=claude-ping \
-  --from-literal=CLAUDE_SETUP_TOKEN=<token-from-step-1> \
+  --from-literal=CLAUDE_CODE_OAUTH_TOKEN=<token-from-step-1> \
   --dry-run=client -o yaml | kubectl apply -f -
 ```
 
@@ -104,6 +107,8 @@ kubectl create secret generic claude-ping-secret \
 ```sh
 kubectl create job --from=cronjob/claude-ping manual-ping -n claude-ping
 ```
+
+On the first run, follow the Codex device-login URL from the Job logs. The login is stored in the PVC and later runs need no interaction.
 
 ### Check logs
 
@@ -141,7 +146,7 @@ The image must have the `claude` CLI available:
 
 ```dockerfile
 FROM node:20-alpine
-RUN npm install -g @anthropic-ai/claude-code
+RUN npm install -g @anthropic-ai/claude-code @openai/codex
 # docker build -t drecchia/claude-ping:latest .
 # docker push drecchia/claude-ping:latest
 ```
@@ -150,6 +155,6 @@ RUN npm install -g @anthropic-ai/claude-code
 
 ## Observability
 
-- Each run logs `[<ISO timestamp>] Credentials written...` and `[<ISO timestamp>] Done.`
+- Each run logs distinct Claude and Codex ping events, then their combined result.
 - Job history: 3 successful + 3 failed retained by default
 - `concurrencyPolicy: Forbid` prevents overlapping runs

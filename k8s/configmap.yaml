@@ -8,3 +8,5 @@ data:
   CLAUDE_WORK_DIR: "/workspace"
   CLAUDE_BIN: "claude"
   CLAUDE_EXTRA_FLAGS: ""
+  CODEX_PING_MESSAGE: "oi"
+  CODEX_BIN: "codex"

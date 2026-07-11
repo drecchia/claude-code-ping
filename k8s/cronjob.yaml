@@ -34,6 +34,8 @@ spec:
               volumeMounts:
                 - name: scripts
                   mountPath: /scripts
+                - name: codex-auth
+                  mountPath: /root/.codex
               resources:
                 requests:
                   cpu: "50m"
@@ -46,3 +48,6 @@ spec:
               configMap:
                 name: claude-ping-scripts
                 defaultMode: 0755
+            - name: codex-auth
+              persistentVolumeClaim:
+                claimName: claude-ping-codex-auth
