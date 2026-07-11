@@ -46,4 +46,5 @@ K8s resources are managed via kustomize (`k8s/kustomization.yaml`). Non-sensitiv
 - **No API key**: Claude Code uses OAuth tied to a claude.ai Pro/Max subscription. `ANTHROPIC_API_KEY` is irrelevant here.
 - **Auth token**: injected via `CLAUDE_CODE_OAUTH_TOKEN` env var (read natively by the claude CLI). No credentials file is written at runtime.
 - **Non-interactive**: `--print` flag is the default in `CLAUDE_EXTRA_FLAGS` to prevent the CLI from entering interactive mode.
+- **Independent toggles**: set `ENABLE_CLAUDE` or `ENABLE_CODEX` to `false` in `k8s/configmap.yaml` to run only the other CLI.
 - **Schedule**: set in `k8s/cronjob.yaml` (`spec.schedule` / `spec.timeZone`), not in a ConfigMap. Patch directly or edit the file.

@@ -50,8 +50,10 @@ codex login --device-auth (once)
 | `CLAUDE_WORK_DIR`     | ConfigMap | `/workspace`     | Working directory when running claude                 |
 | `CLAUDE_BIN`          | ConfigMap | `claude`         | Path to claude binary inside the container            |
 | `CLAUDE_EXTRA_FLAGS`  | ConfigMap | _(empty)_        | Extra CLI flags forwarded to claude                   |
+| `ENABLE_CLAUDE`       | ConfigMap | `true`           | Set `false` to disable Claude                         |
 | `CODEX_PING_MESSAGE` | ConfigMap | `oi`             | Message sent to codex                                 |
 | `CODEX_BIN`          | ConfigMap | `codex`          | Path to codex binary                                  |
+| `ENABLE_CODEX`        | ConfigMap | `true`           | Set `false` to disable Codex                          |
 
 CronJob schedule and timezone are set directly in `k8s/cronjob.yaml`.
 

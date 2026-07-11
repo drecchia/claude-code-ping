@@ -77,8 +77,10 @@ Non-sensitive values live in `k8s/configmap.yaml`:
 | `CLAUDE_WORK_DIR`     | `/workspace` | Working directory inside the pod     |
 | `CLAUDE_BIN`          | `claude`     | Path to the claude binary            |
 | `CLAUDE_EXTRA_FLAGS`  | `--print`    | Extra flags forwarded to claude      |
+| `ENABLE_CLAUDE`       | `true`       | Set `false` to disable Claude        |
 | `CODEX_PING_MESSAGE`  | `oi`         | Message sent to codex                |
 | `CODEX_BIN`           | `codex`      | Path to codex binary                 |
+| `ENABLE_CODEX`        | `true`       | Set `false` to disable Codex         |
 
 Schedule and timezone are set in `k8s/cronjob.yaml` (`spec.schedule` / `spec.timeZone`).
 

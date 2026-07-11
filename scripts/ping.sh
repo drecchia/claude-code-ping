@@ -7,15 +7,19 @@ set -eu
 #   CLAUDE_WORK_DIR         - working directory for claude (default: /workspace)
 #   CLAUDE_BIN              - path to claude binary (default: claude)
 #   CLAUDE_EXTRA_FLAGS      - extra flags passed to claude (default: --print)
+#   ENABLE_CLAUDE           - run the Claude ping (default: true)
 #   CODEX_PING_MESSAGE      - message to send (default: "oi")
 #   CODEX_BIN               - path to codex binary (default: codex)
+#   ENABLE_CODEX            - run the Codex ping (default: true)
 
 CLAUDE_PING_MESSAGE="${CLAUDE_PING_MESSAGE:-oi}"
 CLAUDE_WORK_DIR="${CLAUDE_WORK_DIR:-/workspace}"
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 CLAUDE_EXTRA_FLAGS="${CLAUDE_EXTRA_FLAGS:---print}"
+ENABLE_CLAUDE="${ENABLE_CLAUDE:-true}"
 CODEX_PING_MESSAGE="${CODEX_PING_MESSAGE:-oi}"
 CODEX_BIN="${CODEX_BIN:-codex}"
+ENABLE_CODEX="${ENABLE_CODEX:-true}"
 
 ping_claude() {
   echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Pinging claude with message: '${CLAUDE_PING_MESSAGE}'"
@@ -35,15 +39,27 @@ ping_codex() {
 
 cd "${CLAUDE_WORK_DIR}"
 
-ping_claude &
-claude_pid=$!
-ping_codex &
-codex_pid=$!
+claude_pid=""
+codex_pid=""
+
+if [ "${ENABLE_CLAUDE}" = true ]; then
+  ping_claude &
+  claude_pid=$!
+fi
+
+if [ "${ENABLE_CODEX}" = true ]; then
+  ping_codex &
+  codex_pid=$!
+fi
 
 claude_status=0
 codex_status=0
-wait "${claude_pid}" || claude_status=$?
-wait "${codex_pid}" || codex_status=$?
+if [ -n "${claude_pid}" ]; then
+  wait "${claude_pid}" || claude_status=$?
+fi
+if [ -n "${codex_pid}" ]; then
+  wait "${codex_pid}" || codex_status=$?
+fi
 
 if [ "${claude_status}" -ne 0 ] || [ "${codex_status}" -ne 0 ]; then
   echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Failed: claude=${claude_status}, codex=${codex_status}." >&2
