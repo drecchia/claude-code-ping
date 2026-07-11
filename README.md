@@ -2,6 +2,8 @@
 
 Kubernetes CronJob that pings Claude Code and Codex on a schedule to initialize their working time windows.
 
+For deployment and operations, see [the usage guide](docs/USAGE.md).
+
 ## How it works
 
 The job fires `claude 'oi'` and `codex exec 'oi'` at the configured time. Claude authenticates with its setup token; Codex uses a one-time ChatGPT device login. Both processes start independently in the same Job: a login or ping failure in one does not prevent the other from running.

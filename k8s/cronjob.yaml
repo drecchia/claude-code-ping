@@ -6,7 +6,7 @@ metadata:
   labels:
     app: claude-ping
 spec:
-  # Default: every day at 04:00 UTC-3 (= 07:00 UTC)
+  # Default: every day at 07:00 America/Sao_Paulo
   schedule: "0 7 * * *"
   timeZone: "America/Sao_Paulo"
   concurrencyPolicy: Forbid
