@@ -10,6 +10,7 @@ set -eu
 #   ENABLE_CLAUDE           - run the Claude ping (default: true)
 #   CODEX_PING_MESSAGE      - message to send (default: "oi")
 #   CODEX_BIN               - path to codex binary (default: codex)
+#   CODEX_MODEL             - model passed to codex exec (default: gpt-5.6-luna)
 #   ENABLE_CODEX            - run the Codex ping (default: true)
 
 CLAUDE_PING_MESSAGE="${CLAUDE_PING_MESSAGE:-oi}"
@@ -19,6 +20,7 @@ CLAUDE_EXTRA_FLAGS="${CLAUDE_EXTRA_FLAGS:---print}"
 ENABLE_CLAUDE="${ENABLE_CLAUDE:-true}"
 CODEX_PING_MESSAGE="${CODEX_PING_MESSAGE:-oi}"
 CODEX_BIN="${CODEX_BIN:-codex}"
+CODEX_MODEL="${CODEX_MODEL:-gpt-5.6-luna}"
 ENABLE_CODEX="${ENABLE_CODEX:-true}"
 
 ping_claude() {
@@ -34,7 +36,7 @@ ping_codex() {
   fi
 
   echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Pinging codex with message: '${CODEX_PING_MESSAGE}'"
-  "${CODEX_BIN}" exec --ephemeral --skip-git-repo-check --sandbox read-only "${CODEX_PING_MESSAGE}"
+  "${CODEX_BIN}" exec --ephemeral --skip-git-repo-check --sandbox read-only --model "${CODEX_MODEL}" "${CODEX_PING_MESSAGE}"
 }
 
 cd "${CLAUDE_WORK_DIR}"
