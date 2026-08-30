@@ -33,8 +33,9 @@ CronJob (schedule)
 **1. Build and push the image**
 
 ```sh
-docker build -t drecchia/claude-ping:latest .
+docker build -t drecchia/claude-ping:latest -t "drecchia/claude-ping:$(cat VERSION)" .
 docker push drecchia/claude-ping:latest
+docker push "drecchia/claude-ping:$(cat VERSION)"
 ```
 
 **2. Generate a long-lived token**

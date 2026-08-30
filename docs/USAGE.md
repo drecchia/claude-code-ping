@@ -6,7 +6,7 @@ This CronJob starts independent Claude Code and Codex pings on a schedule. It ca
 
 - Kubernetes 1.27+ and `kubectl`.
 - A default StorageClass able to provision a 64Mi `ReadWriteOnce` PVC (needed for Codex login persistence).
-- Docker registry access for `drecchia/claude-ping:latest`, or change the image in `k8s/cronjob.yaml`.
+- Docker registry access for `drecchia/claude-ping`, or change the image in `k8s/cronjob.yaml`.
 - A Claude Code subscription and setup token when Claude is enabled.
 - A ChatGPT account with Codex access when Codex is enabled.
 
@@ -15,8 +15,9 @@ This CronJob starts independent Claude Code and Codex pings on a schedule. It ca
 Build and push the image:
 
 ```sh
-docker build -t drecchia/claude-ping:latest .
+docker build -t drecchia/claude-ping:latest -t "drecchia/claude-ping:$(cat VERSION)" .
 docker push drecchia/claude-ping:latest
+docker push "drecchia/claude-ping:$(cat VERSION)"
 ```
 
 Create the namespace and apply the manifests:

@@ -24,7 +24,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: claude-ping
-              image: "drecchia/claude-ping:latest"
+              image: "drecchia/claude-ping:2.1.0"
               command: ["/scripts/ping.sh"]
               envFrom:
                 - configMapRef:

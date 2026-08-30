@@ -10,8 +10,9 @@ Runs Claude and Codex pings in one Kubernetes CronJob to initialize their workin
 
 ```sh
 # Build and push image
-docker build -t drecchia/claude-ping:latest .
+docker build -t drecchia/claude-ping:latest -t "drecchia/claude-ping:$(cat VERSION)" .
 docker push drecchia/claude-ping:latest
+docker push "drecchia/claude-ping:$(cat VERSION)"
 
 # Apply all K8s resources
 kubectl create namespace claude-ping
